@@ -10,3 +10,8 @@
 1. Bind `saga_ubuntu_server.py` to `0.0.0.0:8765` (or expose via Tailscale / Cloudflare Tunnel).
 2. On any stock iPhone, open Safari to `http://<WINDOWS_PC_IP>:8765/`.
 3. Tap **Share -> Add to Home Screen** to launch the full-screen **Ubuntu-iOS** interface with zero jailbreak or sideloading.
+
+
+## Universal Console & PC Browser Access (LAN Mesh)
+1. Start the server on your Windows host (bound to `0.0.0.0:8765`).
+2. Open the browser on **Xbox Series X|S (Edge)**, **PS4/PS5**, **Nintendo Switch**, **PS Vita**, **Steam Deck**, **macOS**, or **Linux** and navigate to `http://<YOUR_WINDOWS_PC_IP>:8765/` to control your entire ecosystem.
