@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>SAGA-CT Ubuntu-iOS v21.0</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; }
+  body { background: radial-gradient(circle at top, #182848 0%, #090d16 100%); color: #fff; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  .top-bar { display: flex; justify-content: space-between; align-items: center; padding: 8px 18px 2px; font-size: 12px; font-weight: 600; color: #d1d5db; }
+  .island { margin: 4px auto 8px; background: #000; border-radius: 22px; padding: 8px 18px; display: flex; align-items: center; gap: 10px; font-size: 12px; border: 1px solid #262626; box-shadow: 0 6px 24px rgba(0,0,0,0.7); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #ff3b30; }
+  .dot.online { background: #34c759; box-shadow: 0 0 10px #34c759; }
+  .controls { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 4px 14px; }
+  .ctrl-btn { background: rgba(255,255,255,0.12); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.08); color: #fff; padding: 9px 4px; border-radius: 12px; font-size: 11px; font-weight: 600; cursor: pointer; }
+  .ctrl-btn.active { background: #0a84ff; border-color: #409cff; }
+  .vol-bar { padding: 6px 16px; display: flex; align-items: center; gap: 10px; font-size: 11px; color: #9ca3af; }
+  .vol-bar input { flex: 1; accent-color: #0a84ff; }
+  .search-box { padding: 0 14px 8px; }
+  .search-box input { width: 100%; padding: 9px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.12); color: #fff; outline: none; font-size: 13px; }
+  .grid { flex: 1; overflow-y: auto; padding: 6px 14px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; align-content: start; }
+  .app { display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; }
+  .squircle { width: 54px; height: 54px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 17px; box-shadow: 0 4px 12px rgba(0,0,0,0.45); }
+  .app span { font-size: 11px; text-align: center; max-width: 68px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .terminal { background: rgba(10,12,18,0.94); border-top: 1px solid #27272a; padding: 8px 14px; }
+  .term-out { font-family: monospace; font-size: 11px; color: #32d74b; height: 68px; overflow-y: auto; margin-bottom: 6px; white-space: pre-wrap; }
+  .term-in { display: flex; gap: 6px; }
+  .term-in select, .term-in input { background: #18181b; border: 1px solid #3f3f46; color: #fff; padding: 7px 8px; border-radius: 8px; font-family: monospace; font-size: 12px; }
+  .term-in input { flex: 1; }
+  .term-in button { background: #34c759; color: #000; border: none; padding: 0 14px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+  .dock { margin: 6px 14px 10px; background: rgba(255,255,255,0.15); backdrop-filter: blur(20px); border-radius: 22px; padding: 9px; display: flex; justify-content: space-around; border: 1px solid rgba(255,255,255,0.1); }
+</style>
+</head>
+<body>
+  <div class="top-bar">
+    <span id="clockText">--:--</span>
+    <span id="hwText">SAGA-CT v21.0</span>
+  </div>
+
+  <div class="island">
+    <div id="statusDot" class="dot"></div>
+    <span id="statusText">Ubuntu Bridge: Connecting...</span>
+  </div>
+
+  <div class="controls">
+    <button class="ctrl-btn" id="torchBtn" onclick="toggleTorch()">Torch</button>
+    <button class="ctrl-btn" onclick="openPanel('wifi')">Wi-Fi</button>
+    <button class="ctrl-btn" onclick="openPanel('bluetooth')">BT</button>
+    <button class="ctrl-btn" onclick="openPanel('home')">Launcher</button>
+    <button class="ctrl-btn" onclick="openPanel('settings')">Settings</button>
+  </div>
+
+  <div class="vol-bar">
+    <span>MEDIA VOL</span>
+    <input type="range" min="0" max="100" value="65" oninput="setVol(this.value)">
+  </div>
+
+  <div class="search-box">
+    <input type="text" id="filterInput" placeholder="Search all installed Android apps..." oninput="renderApps()">
+  </div>
+
+  <div class="grid" id="appGrid"></div>
+
+  <div class="terminal">
+    <div class="term-out" id="termOut">Ubuntu Linux Control Plane Ready (http://127.0.0.1:8765)</div>
+    <div class="term-in">
+      <select id="targetSel">
+        <option value="local">Ubuntu Host</option>
+        <option value="android">Android ADB</option>
+        <option value="iphone">checkm8 iPhone</option>
+      </select>
+      <input type="text" id="cmdInput" placeholder="uname -a" onkeydown="if(event.key==='Enter') runUbuntuCmd()">
+      <button onclick="runUbuntuCmd()">RUN</button>
+    </div>
+  </div>
+
+  <div class="dock">
+    <div class="app" onclick="callBridge('openDialer')"><div class="squircle" style="background:#34c759">TEL</div><span>Phone</span></div>
+    <div class="app" onclick="callBridge('openMessages')"><div class="squircle" style="background:#30d158">SMS</div><span>Messages</span></div>
+    <div class="app" onclick="callBridge('openCamera')"><div class="squircle" style="background:#636366">CAM</div><span>Camera</span></div>
+    <div class="app" onclick="callBridge('openBrowser','https://github.com')"><div class="squircle" style="background:#0a84ff">GIT</div><span>Repo</span></div>
+  </div>
+
+<script>
+  const BRIDGE_BASE = "http://127.0.0.1:8765";
+  const PALETTE = ["#0a84ff","#34c759","#ff9f0a","#ff375f","#bf5af2","#5e5ce6","#64d2ff","#30b0c7"];
+  let allApps = [];
+  let torchOn = false;
+
+  function updateClock() {
+    const now = new Date();
+    document.getElementById("clockText").innerText = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  function callBridge(fn, arg) {
+    if (window.AndroidBridge && typeof window.AndroidBridge[fn] === "function") {
+      return arg !== undefined ? window.AndroidBridge[fn](arg) : window.AndroidBridge[fn]();
+    }
+    return null;
+  }
+
+  function toggleTorch() {
+    torchOn = !torchOn;
+    callBridge("toggleFlashlight", torchOn);
+    document.getElementById("torchBtn").classList.toggle("active", torchOn);
+  }
+
+  function openPanel(p) { callBridge("openSettings", p); }
+  function setVol(v) { callBridge("setVolumePercent", parseInt(v, 10)); }
+
+  function loadHardwareBanner() {
+    const raw = callBridge("getHardwareStatus");
+    if (raw) {
+      const hw = JSON.parse(raw);
+      document.getElementById("hwText").innerText = ${hw.model} • GB Free;
+    }
+  }
+
+  function refreshApps() {
+    const raw = callBridge("getInstalledApps");
+    if (raw) {
+      allApps = JSON.parse(raw).sort((a, b) => a.name.localeCompare(b.name));
+    } else {
+      allApps = [{ name: "Install APK to Load Apps", package: "" }];
+    }
+    renderApps();
+  }
+
+  function renderApps() {
+    const q = document.getElementById("filterInput").value.toLowerCase();
+    const grid = document.getElementById("appGrid");
+    grid.innerHTML = "";
+    allApps.filter(a => a.name.toLowerCase().includes(q)).forEach((app, idx) => {
+      const div = document.createElement("div");
+      div.className = "app";
+      div.onclick = () => { if (app.package) callBridge("launchApp", app.package); };
+      const initials = app.name.substring(0, 2).toUpperCase();
+      const bg = PALETTE[idx % PALETTE.length];
+      div.innerHTML = <div class="squircle" style="background:"></div><span></span>;
+      grid.appendChild(div);
+    });
+  }
+
+  async function checkUbuntuHealth() {
+    try {
+      const res = await fetch(BRIDGE_BASE + "/health");
+      const data = await res.json();
+      document.getElementById("statusDot").classList.add("online");
+      document.getElementById("statusText").innerText = Ubuntu  ();
+    } catch (e) {
+      document.getElementById("statusDot").classList.remove("online");
+      document.getElementById("statusText").innerText = "Bridge Offline • Run adb reverse tcp:8765 tcp:8765";
+    }
+  }
+
+  async function runUbuntuCmd() {
+    const cmd = document.getElementById("cmdInput").value.trim();
+    const target = document.getElementById("targetSel").value;
+    const out = document.getElementById("termOut");
+    if (!cmd) return;
+    out.innerText = $ [] \nExecuting...;
+    try {
+      const res = await fetch(BRIDGE_BASE + "/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ target, cmd })
+      });
+      const data = await res.json();
+      out.innerText = data.output || data.error || JSON.stringify(data);
+    } catch (e) {
+      out.innerText = "Offline: Run saga_ubuntu_server.py and adb reverse tcp:8765 tcp:8765";
+    }
+  }
+
+  loadHardwareBanner();
+  refreshApps();
+  checkUbuntuHealth();
+  setInterval(checkUbuntuHealth, 5000);
+</script>
+</body>
+</html>
