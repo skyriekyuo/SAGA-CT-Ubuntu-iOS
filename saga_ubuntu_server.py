@@ -17,6 +17,15 @@ class DualPlatformHandler(BaseHTTPRequestHandler):
         self.wfile.write(json.dumps(payload).encode("utf-8"))
 
     def do_GET(self):
+                if self.path == "/" or self.path == "/index.html":
+            ui_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "saga_dual_core.html")
+            if os.path.exists(ui_path):
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.end_headers()
+                with open(ui_path, "rb") as f:
+                    self.wfile.write(f.read())
+                return
         if self.path == "/health":
             self._send_json(200, {
                 "status": "online",
