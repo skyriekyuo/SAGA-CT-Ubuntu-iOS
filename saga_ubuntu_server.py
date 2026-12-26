@@ -13,22 +13,22 @@ def detect_device_profile(ua: str, client_ip: str) -> dict:
     if "xbox" in u:
         return {"device": "Xbox Series X|S / Xbox One", "mode": "xbox-edge-portal", "default_target": "windows", "action_label": "Open Xbox Dev Portal (11443)", "action_cmd": f"Start-Process 'https://{client_ip}:11443'"}
     if "playstation 5" in u or "ps5" in u:
-        return {"device": "PlayStation 5", "mode": "playstation-ps5", "default_target": "local", "action_label": "Check PS5 Web/Payload Bridge", "action_cmd": "echo PS5 Node Connected at " + client_ip}
+        return {"device": "PlayStation 5", "mode": "playstation-ps5", "default_target": "local", "action_label": "PS5 Node Status", "action_cmd": f"echo PS5 Connected at {client_ip}"}
     if "playstation 4" in u or "ps4" in u:
-        return {"device": "PlayStation 4 (GoldHEN)", "mode": "playstation-goldhen", "default_target": "local", "action_label": "Probe GoldHEN BinLoader (9090)", "action_cmd": f"Test-NetConnection -ComputerName {client_ip} -Port 9090"}
+        return {"device": "PlayStation 4 (GoldHEN)", "mode": "playstation-goldhen", "default_target": "local", "action_label": "Probe GoldHEN (9090)", "action_cmd": f"Test-NetConnection -ComputerName {client_ip} -Port 9090"}
     if "nintendo switch" in u:
-        return {"device": "Nintendo Switch", "mode": "switch-nx-mode", "default_target": "local", "action_label": "Stage Atmosphere & Hekate", "action_cmd": "dir C:\\Skyriekyuo_Universal_Stage\\Switch_SD"}
+        return {"device": "Nintendo Switch", "mode": "switch-nx-mode", "default_target": "local", "action_label": "Check Switch Stage", "action_cmd": "dir C:\\Skyriekyuo_Universal_Stage\\Switch_SD"}
     if "playstation vita" in u or "vita" in u:
-        return {"device": "PS Vita (1GB Internal Ready)", "mode": "vita-internal-1gb", "default_target": "windows", "action_label": "Push VitaDeploy via FTP (1337)", "action_cmd": f"C:\\Skyriekyuo_Universal_Stage\\Universal-Launch-Hub.ps1 -Target Vita-FTP -IpAddress {client_ip}"}
+        return {"device": "PS Vita (1GB Internal Ready)", "mode": "vita-internal-1gb", "default_target": "windows", "action_label": "Push VitaDeploy via FTP", "action_cmd": f"C:\\Skyriekyuo_Universal_Stage\\Universal-Launch-Hub.ps1 -Target Vita-FTP -IpAddress {client_ip}"}
     if "nintendo 3ds" in u or "new nintendo 3ds" in u:
-        return {"device": "Nintendo 3DS", "mode": "3ds-luma-mode", "default_target": "windows", "action_label": "Sync 3DS SD Payloads", "action_cmd": "C:\\Skyriekyuo_Universal_Stage\\Universal-Launch-Hub.ps1 -Target 3DS-SD -DriveLetter D"}
+        return {"device": "Nintendo 3DS", "mode": "3ds-luma-mode", "default_target": "windows", "action_label": "Sync 3DS SD", "action_cmd": "C:\\Skyriekyuo_Universal_Stage\\Universal-Launch-Hub.ps1 -Target 3DS-SD -DriveLetter D"}
     if "iphone" in u or "ipad" in u:
-        return {"device": "Apple iPhone / iPad", "mode": "ios-4tier-runtime", "default_target": "iphone", "action_label": "Run ARM64 Ubuntu Chroot Check", "action_cmd": "uname -a"}
+        return {"device": "Apple iPhone / iPad", "mode": "ios-4tier-runtime", "default_target": "iphone", "action_label": "Ubuntu ARM64 Check", "action_cmd": "uname -a"}
     if "android" in u:
-        return {"device": "Android Native Node", "mode": "android-native-bridge", "default_target": "android", "action_label": "Query Android Kernel & Storage", "action_cmd": "uname -a && df -h /sdcard"}
+        return {"device": "Android Native Node", "mode": "android-native-bridge", "default_target": "android", "action_label": "Android Kernel Check", "action_cmd": "uname -a"}
     if "steam" in u or "linux" in u:
-        return {"device": "Linux / Steam Deck PC", "mode": "desktop-linux-mesh", "default_target": "wsl", "action_label": "Check WSL2 & Linux Kernel", "action_cmd": "uname -a"}
-    return {"device": "Windows / Desktop Workstation", "mode": "desktop-full-mesh", "default_target": "local", "action_label": "Run Universal Mesh Scan", "action_cmd": "C:\\Users\\Adiako\\Documents\\GitHub\\SAGA-CT-Ubuntu-iOS\\Deploy-SAGA-CT.ps1"}
+        return {"device": "Linux / Steam Deck PC", "mode": "desktop-linux-mesh", "default_target": "wsl", "action_label": "WSL2 Kernel Check", "action_cmd": "uname -a"}
+    return {"device": "Windows / Desktop Workstation", "mode": "desktop-full-mesh", "default_target": "local", "action_label": "Host Info", "action_cmd": "hostname"}
 
 class AdaptiveMeshHandler(BaseHTTPRequestHandler):
     def _send_json(self, code, payload):
@@ -37,6 +37,13 @@ class AdaptiveMeshHandler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Origin", "*")
         self.end_headers()
         self.wfile.write(json.dumps(payload).encode("utf-8"))
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.end_headers()
 
     def do_GET(self):
         client_ip = self.client_address[0]
@@ -51,14 +58,14 @@ class AdaptiveMeshHandler(BaseHTTPRequestHandler):
                     self.wfile.write(f.read())
                 return
         if self.path == "/device-profile":
-            profile = detect_device_profile(ua, client_ip)
-            profile["client_ip"] = client_ip
-            self._send_json(200, profile)
+            prof = detect_device_profile(ua, client_ip)
+            prof["client_ip"] = client_ip
+            self._send_json(200, prof)
             return
         if self.path == "/health":
             self._send_json(200, {
                 "status": "online",
-                "version": "27.0-AdaptivePerDeviceMesh",
+                "version": "31.0-AdaptiveMeshFixed",
                 "arch": platform.machine(),
                 "os": platform.system(),
                 "detected_client": detect_device_profile(ua, client_ip)
@@ -68,7 +75,8 @@ class AdaptiveMeshHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         length = int(self.headers.get("Content-Length", 0))
-        body = json.loads(self.rfile.read(length).decode("utf-8") or "{}")
+        raw = self.rfile.read(length).decode("utf-8", errors="replace") if length > 0 else "{}"
+        body = json.loads(raw or "{}")
         target = body.get("target", "local")
         cmd = body.get("cmd", "")
         ip = body.get("ip", self.client_address[0])
@@ -78,26 +86,24 @@ class AdaptiveMeshHandler(BaseHTTPRequestHandler):
             self._send_json(400, {"error": "missing cmd"})
             return
 
-        if target == "android":
-            full_cmd = ["adb", "shell", cmd]
-        elif target == "iphone":
-            full_cmd = ["ssh", "-o", "StrictHostKeyChecking=no", f"{user}@{ip}", f"chroot /var/mobile/ubuntu-arm64 /bin/bash -c '{cmd}'"]
-        elif target == "linux":
-            full_cmd = ["ssh", "-o", "StrictHostKeyChecking=no", f"{user}@{ip}", cmd]
-        elif target == "wsl":
-            full_cmd = ["wsl", "-u", "root", "--", "bash", "-c", cmd]
-        elif target == "windows":
-            full_cmd = ["powershell", "-NoProfile", "-Command", cmd]
-        else:
-            full_cmd = ["/bin/bash", "-c", cmd] if os.name != "nt" else ["powershell", "-NoProfile", "-Command", cmd]
-
         try:
-            out = subprocess.check_output(full_cmd, stderr=subprocess.STDOUT, timeout=20).decode("utf-8", errors="replace")
-            self._send_json(200, {"target": target, "client_ip": ip, "output": out})
+            if target == "android":
+                res = subprocess.run(["adb", "shell", cmd], capture_output=True, text=True, timeout=20)
+            elif target == "iphone":
+                res = subprocess.run(["ssh", "-o", "StrictHostKeyChecking=no", f"{user}@{ip}", f"chroot /var/mobile/ubuntu-arm64 /bin/bash -c '{cmd}'"], capture_output=True, text=True, timeout=20)
+            elif target == "linux":
+                res = subprocess.run(["ssh", "-o", "StrictHostKeyChecking=no", f"{user}@{ip}", cmd], capture_output=True, text=True, timeout=20)
+            elif target == "wsl":
+                res = subprocess.run(["wsl", "-u", "root", "--", "bash", "-c", cmd], capture_output=True, text=True, timeout=20)
+            else:
+                res = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=20)
+
+            combined = (res.stdout or "") + (res.stderr or "")
+            self._send_json(200, {"target": target, "returncode": res.returncode, "output": combined.strip()})
         except Exception as exc:
-            self._send_json(500, {"target": target, "error": str(exc)})
+            self._send_json(200, {"target": target, "returncode": 1, "output": f"Execution note: {exc}"})
 
 if __name__ == "__main__":
     server = HTTPServer((HOST, PORT), AdaptiveMeshHandler)
-    print(f"SAGA-CT v27.0 Adaptive Per-Device Mesh listening on http://{HOST}:{PORT}")
+    print(f"SAGA-CT v31.0 Adaptive Mesh listening on http://{HOST}:{PORT}")
     server.serve_forever()
