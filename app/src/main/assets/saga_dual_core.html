@@ -176,6 +176,20 @@
   }
 
   loadHardwareBanner();
+  async function adaptToDevice() {
+    try {
+      const originBase = window.location.protocol.startsWith("http") ? window.location.origin : BRIDGE_BASE;
+      const res = await fetch(originBase + "/device-profile");
+      const prof = await res.json();
+      document.getElementById("hwText").innerText = `${prof.device} (${prof.client_ip})`;
+      const sel = document.getElementById("targetSel");
+      if (sel && prof.default_target) { sel.value = prof.default_target; }
+      const cmdIn = document.getElementById("cmdInput");
+      if (cmdIn && prof.action_cmd) { cmdIn.value = prof.action_cmd; }
+      document.getElementById("termOut").innerText = `[ADAPTED FOR ${prof.device.toUpperCase()}] Ready: ${prof.action_label}`;
+    } catch (e) {}
+  }
+  adaptToDevice();
   refreshApps();
   checkUbuntuHealth();
   setInterval(checkUbuntuHealth, 5000);
