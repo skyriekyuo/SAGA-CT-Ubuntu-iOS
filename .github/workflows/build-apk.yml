@@ -18,9 +18,6 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Validate Python & HTML Runtime Assets
         run: |
           find . -name "*.py" -exec python3 -m py_compile {} +
@@ -28,6 +25,7 @@ jobs:
 
       - name: Bootstrap Gradle & Build Ubuntu-iOS APK
         run: |
+          echo "Using preinstalled Android SDK at: $ANDROID_HOME"
           GRADLE_DIR=""
           if [ -f "build.gradle" ] || [ -f "build.gradle.kts" ]; then
             GRADLE_DIR="."
