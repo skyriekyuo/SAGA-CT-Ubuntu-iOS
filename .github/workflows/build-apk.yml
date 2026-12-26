@@ -21,28 +21,38 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Validate Python & Web UI Assets
+      - name: Validate Python & HTML Runtime Assets
         run: |
           find . -name "*.py" -exec python3 -m py_compile {} +
           test -f README.md
 
-      - name: Build Debug APK (If Gradle Project Present)
+      - name: Bootstrap Gradle & Build Ubuntu-iOS APK
         run: |
-          if [ -f "./gradlew" ]; then
+          GRADLE_DIR=""
+          if [ -f "build.gradle" ] || [ -f "build.gradle.kts" ]; then
+            GRADLE_DIR="."
+          elif [ -f "android/build.gradle" ] || [ -f "android/build.gradle.kts" ]; then
+            GRADLE_DIR="android"
+          fi
+
+          if [ -n "$GRADLE_DIR" ]; then
+            cd "$GRADLE_DIR"
+            if [ ! -f "./gradlew" ]; then
+              sudo apt-get update -qq && sudo apt-get install -y -qq gradle
+              gradle wrapper --gradle-version 8.5
+            fi
             chmod +x ./gradlew
             ./gradlew assembleDebug --no-daemon --stacktrace
-          elif [ -f "./android/gradlew" ]; then
-            chmod +x ./android/gradlew
-            cd android && ./gradlew assembleDebug --no-daemon --stacktrace
           else
+            echo "Packaging SAGA-CT Dual-Core Runtime Bundle"
             mkdir -p build_out
             cp -r * build_out/ 2>/dev/null || true
           fi
 
-      - name: Upload APK or Runtime Bundle
+      - name: Upload Ubuntu-iOS APK & Runtime Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Ubuntu-iOS-Build
+          name: Ubuntu-iOS-APK-Release
           path: |
             **/*.apk
             build_out/**
