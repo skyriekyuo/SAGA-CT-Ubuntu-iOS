@@ -1,17 +1,16 @@
 param(
     [string]$ApkPath = ""
 )
-$ptDir = "C:\platform-tools"
-if ((Test-Path "$ptDir\adb.exe") -and ($env:Path -notlike "*$ptDir*")) {
-    $env:Path = "$ptDir;$env:Path"
+
+$wingetLinks = Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Links"
+if ((Test-Path "$wingetLinks\adb.exe") -and ($env:Path -notlike "*$wingetLinks*")) {
+    $env:Path = "$wingetLinks;$env:Path"
 }
+
 if (-not (Get-Command adb -ErrorAction SilentlyContinue)) {
-    Write-Host "Downloading Android Platform-Tools..." -ForegroundColor Yellow
-    $zip = "$env:TEMP\pt.zip"
-    Invoke-WebRequest -Uri "https://google.com" -OutFile $zip -UseBasicParsing
-    Expand-Archive -Path $zip -DestinationPath "C:\" -Force
-    Remove-Item $zip -Force
-    $env:Path = "$ptDir;$env:Path"
+    Write-Host "Installing Google Android Platform-Tools via winget..." -ForegroundColor Yellow
+    winget install --id Google.PlatformTools --exact --silent --accept-package-agreements --accept-source-agreements
+    $env:Path = [System.Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path", "User") + ";$wingetLinks"
 }
 
 $rootDir = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
