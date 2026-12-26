@@ -12,14 +12,18 @@ if (-not $IphoneIp -or $IphoneIp -match "[<>]") {
     $localIp = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.InterfaceAlias -notmatch "Loopback|vEthernet|WSL" -and $_.IPAddress -match "^(192\.168\.|10\.|172\.)" } | Select-Object -First 1).IPAddress
     if ($localIp) {
         $prefix = ($localIp -split '\.')[0..2] -join '.'
-        $found = 1..254 | ForEach-Object -Parallel {
-            $ip = "$using:prefix.$_"
+        $probes = foreach ($i in 1..254) {
+            $ip = "$prefix.$i"
             $tcp = New-Object System.Net.Sockets.TcpClient
-            try {
-                if ($tcp.ConnectAsync($ip, $using:Port).Wait(120) -and $tcp.Connected) { $ip }
-            } catch {} finally { $tcp.Dispose() }
-        } -ThrottleLimit 64
-        $IphoneIp = $found | Select-Object -First 1
+            [PSCustomObject]@{ Ip = $ip; Client = $tcp; Task = $tcp.ConnectAsync($ip, $Port) }
+        }
+        Start-Sleep -Milliseconds 350
+        foreach ($p in $probes) {
+            if ($p.Task.IsCompleted -and $p.Client.Connected -and -not $IphoneIp) {
+                $IphoneIp = $p.Ip
+            }
+            $p.Client.Dispose()
+        }
     }
 }
 
