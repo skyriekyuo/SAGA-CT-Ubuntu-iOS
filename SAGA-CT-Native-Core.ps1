@@ -1,4 +1,4 @@
-﻿[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 param(
     [ValidateSet("StartDaemon", "ProbeAll", "ProvisionAndroid", "ProvisionIOS", "AttachUsbBus", "StageSafe", "FetchPayloads", "SortDrop", "StartDnsBlocker")]
     [string]$Mode = "StartDaemon",
@@ -132,3 +132,4 @@ switch ($Mode) {
     "AttachUsbBus"     { if ($IsWin) { $l = usbipd list 2>$null | Where-Object { $_ -match "05ac:|0955:7321" } | Select-Object -First 1; if ($l -match "^(\d+-\d+)") { usbipd bind --busid $Matches[1]; usbipd attach --wsl --busid $Matches[1] } } }
     "StageSafe"        { if ($SourcePath -and (Test-Path $SourcePath)) { Copy-Item $SourcePath (Join-Path $StageRoot $Platform.ToLower()) -Recurse -Force } }
 }
+
