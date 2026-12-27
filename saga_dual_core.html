@@ -3,196 +3,127 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Ubuntu-iOS">
-<title>SAGA-CT Ubuntu-iOS v21.0</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SAGA-CT OS">
+<title>SAGA-CT Multi-Theme Control OS</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; }
-  body { background: radial-gradient(circle at top, #182848 0%, #090d16 100%); color: #fff; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
-  .top-bar { display: flex; justify-content: space-between; align-items: center; padding: 8px 18px 2px; font-size: 12px; font-weight: 600; color: #d1d5db; }
-  .island { margin: 4px auto 8px; background: #000; border-radius: 22px; padding: 8px 18px; display: flex; align-items: center; gap: 10px; font-size: 12px; border: 1px solid #262626; box-shadow: 0 6px 24px rgba(0,0,0,0.7); }
+  :root {
+    --bg: radial-gradient(circle at top, #182848 0%, #090d16 100%);
+    --accent: #0a84ff;
+    --panel: rgba(255,255,255,0.12);
+    --text: #ffffff;
+    --term: #32d74b;
+  }
+  body.theme-sunset { --bg: linear-gradient(135deg, #2b1055 0%, #7597de 55%, #ff7e5f 100%); --accent: #ff7e5f; --panel: rgba(15,10,30,0.45); --term: #ffd166; }
+  body.theme-jarvis { --bg: radial-gradient(circle at center, #06283d 0%, #020813 100%); --accent: #00f0ff; --panel: rgba(0,240,255,0.10); --term: #00f0ff; }
+  body.theme-ubuntu { --bg: linear-gradient(160deg, #300a24 0%, #5e2750 60%, #77216f 100%); --accent: #e95420; --panel: rgba(20,5,15,0.50); --term: #8ae234; }
+  body.theme-aquablue { --bg: linear-gradient(145deg, #003973 0%, #0077b6 55%, #00b4d8 100%); --accent: #00e5ff; --panel: rgba(0,25,50,0.42); --term: #90e0ef; }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; transition: background 0.35s ease; }
+  .top { display: flex; justify-content: space-between; align-items: center; padding: 10px 18px; font-size: 12px; font-weight: 600; }
+  .island { margin: 4px auto 8px; background: rgba(0,0,0,0.85); border-radius: 22px; padding: 8px 18px; display: flex; align-items: center; gap: 10px; font-size: 12px; border: 1px solid rgba(255,255,255,0.15); }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: #ff3b30; }
   .dot.online { background: #34c759; box-shadow: 0 0 10px #34c759; }
-  .controls { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 4px 14px; }
-  .ctrl-btn { background: rgba(255,255,255,0.12); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.08); color: #fff; padding: 9px 4px; border-radius: 12px; font-size: 11px; font-weight: 600; cursor: pointer; }
-  .ctrl-btn.active { background: #0a84ff; border-color: #409cff; }
-  .vol-bar { padding: 6px 16px; display: flex; align-items: center; gap: 10px; font-size: 11px; color: #9ca3af; }
-  .vol-bar input { flex: 1; accent-color: #0a84ff; }
-  .search-box { padding: 0 14px 8px; }
-  .search-box input { width: 100%; padding: 9px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.12); color: #fff; outline: none; font-size: 13px; }
-  .grid { flex: 1; overflow-y: auto; padding: 6px 14px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; align-content: start; }
-  .app { display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; }
-  .squircle { width: 54px; height: 54px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 17px; box-shadow: 0 4px 12px rgba(0,0,0,0.45); }
-  .app span { font-size: 11px; text-align: center; max-width: 68px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .terminal { background: rgba(10,12,18,0.94); border-top: 1px solid #27272a; padding: 8px 14px; }
-  .term-out { font-family: monospace; font-size: 11px; color: #32d74b; height: 68px; overflow-y: auto; margin-bottom: 6px; white-space: pre-wrap; }
+  .themes { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; padding: 4px 12px 10px; }
+  .t-btn { background: var(--panel); border: 1px solid rgba(255,255,255,0.18); color: #fff; padding: 6px 12px; border-radius: 14px; font-size: 11px; font-weight: 600; cursor: pointer; }
+  .t-btn.active { background: var(--accent); border-color: #fff; }
+  .controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 4px 16px; max-width: 760px; width: 100%; margin: 0 auto; }
+  .c-btn { background: var(--panel); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.12); color: #fff; padding: 10px 6px; border-radius: 12px; font-size: 11px; font-weight: 600; cursor: pointer; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; padding: 14px 16px; max-width: 960px; width: 100%; margin: 0 auto; flex: 1; }
+  .card { background: var(--panel); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; padding: 14px; }
+  .card h3 { font-size: 14px; margin-bottom: 6px; color: var(--accent); }
+  .card p { font-size: 12px; line-height: 1.45; opacity: 0.92; }
+  .terminal { background: rgba(8,10,16,0.92); border-top: 1px solid rgba(255,255,255,0.15); padding: 10px 16px; }
+  .term-inner { max-width: 960px; margin: 0 auto; }
+  .term-out { font-family: monospace; font-size: 12px; color: var(--term); height: 74px; overflow-y: auto; margin-bottom: 8px; white-space: pre-wrap; }
   .term-in { display: flex; gap: 6px; }
-  .term-in select, .term-in input { background: #18181b; border: 1px solid #3f3f46; color: #fff; padding: 7px 8px; border-radius: 8px; font-family: monospace; font-size: 12px; }
+  .term-in select, .term-in input { background: #18181b; border: 1px solid #3f3f46; color: #fff; padding: 8px; border-radius: 8px; font-family: monospace; font-size: 12px; }
   .term-in input { flex: 1; }
-  .term-in button { background: #34c759; color: #000; border: none; padding: 0 14px; border-radius: 8px; font-weight: 700; cursor: pointer; }
-  .dock { margin: 6px 14px 10px; background: rgba(255,255,255,0.15); backdrop-filter: blur(20px); border-radius: 22px; padding: 9px; display: flex; justify-content: space-around; border: 1px solid rgba(255,255,255,0.1); }
+  .term-in button { background: var(--accent); color: #fff; border: none; padding: 0 16px; border-radius: 8px; font-weight: 700; cursor: pointer; }
 </style>
 </head>
 <body>
-  <div class="top-bar">
-    <span id="clockText">--:--</span>
-    <span id="hwText">SAGA-CT v21.0</span>
+  <div class="top">
+    <span id="clockTxt">--:--</span>
+    <span id="hwTxt">SAGA-CT v33.0 Multi-Theme Mesh</span>
   </div>
-
   <div class="island">
-    <div id="statusDot" class="dot"></div>
-    <span id="statusText">Ubuntu Bridge: Connecting...</span>
+    <div id="dot" class="dot"></div>
+    <span id="bridgeTxt">Detecting Local Mesh Bridge...</span>
   </div>
-
+  <div class="themes">
+    <button class="t-btn" id="btn-default" onclick="setTheme('default')">iOS Dark</button>
+    <button class="t-btn" id="btn-sunset" onclick="setTheme('sunset')">Sunset Aqua</button>
+    <button class="t-btn" id="btn-jarvis" onclick="setTheme('jarvis')">J.A.R.V.I.S.</button>
+    <button class="t-btn" id="btn-ubuntu" onclick="setTheme('ubuntu')">Ubuntu Linux</button>
+    <button class="t-btn" id="btn-aquablue" onclick="setTheme('aquablue')">AquaBlue 3DS</button>
+  </div>
   <div class="controls">
-    <button class="ctrl-btn" id="torchBtn" onclick="toggleTorch()">Torch</button>
-    <button class="ctrl-btn" onclick="openPanel('wifi')">Wi-Fi</button>
-    <button class="ctrl-btn" onclick="openPanel('bluetooth')">BT</button>
-    <button class="ctrl-btn" onclick="openPanel('home')">Launcher</button>
-    <button class="ctrl-btn" onclick="openPanel('settings')">Settings</button>
+    <button class="c-btn" onclick="bridge('toggleFlashlight', true)">Torch On</button>
+    <button class="c-btn" onclick="bridge('openSettings', 'wifi')">Wi-Fi</button>
+    <button class="c-btn" onclick="bridge('openCamera')">Camera</button>
+    <button class="c-btn" onclick="window.open('https://github.com')">GitHub Hub</button>
   </div>
-
-  <div class="vol-bar">
-    <span>MEDIA VOL</span>
-    <input type="range" min="0" max="100" value="65" oninput="setVol(this.value)">
+  <div class="cards">
+    <div class="card"><h3>Apple 4-Tier iOS</h3><p>checkm8 ARM64 Ubuntu chroot (iPhone 5s-X), Dopamine rootless, UTM Reverse-SSH, and Safari PWA.</p></div>
+    <div class="card"><h3>Android Native APK</h3><p>CATEGORY_HOME launcher, PackageManager app grid, Camera2 torch, and zero-Termux ADB port 8765 tunnel.</p></div>
+    <div class="card"><h3>Microsoft Mesh</h3><p>Windows RGH auto-boot service, WSL2 Ubuntu subsystem routing, and Xbox Dev Mode (11443) detection.</p></div>
+    <div class="card"><h3>Consoles & Handhelds</h3><p>3DS Luma/FBI sync, PS Vita 1GB internal FTP push, Switch Atmosphere, PSP ARK-4, and PS4 GoldHEN.</p></div>
   </div>
-
-  <div class="search-box">
-    <input type="text" id="filterInput" placeholder="Search all installed Android apps..." oninput="renderApps()">
-  </div>
-
-  <div class="grid" id="appGrid"></div>
-
   <div class="terminal">
-    <div class="term-out" id="termOut">Ubuntu Linux Control Plane Ready (http://127.0.0.1:8765)</div>
-    <div class="term-in">
-      <select id="targetSel">
-        <option value="local">Ubuntu Host</option>
-        <option value="android">Android ADB</option>
-        <option value="iphone">checkm8 iPhone</option>
-      </select>
-      <input type="text" id="cmdInput" placeholder="uname -a" onkeydown="if(event.key==='Enter') runUbuntuCmd()">
-      <button onclick="runUbuntuCmd()">RUN</button>
+    <div class="term-inner">
+      <div class="term-out" id="outBox">SAGA-CT Interactive Mesh Terminal Ready</div>
+      <div class="term-in">
+        <select id="tSel">
+          <option value="local">Local Host</option>
+          <option value="wsl">WSL2 Ubuntu</option>
+          <option value="android">Android ADB</option>
+          <option value="iphone">Jailbroken iPhone</option>
+        </select>
+        <input type="text" id="cIn" placeholder="uname -a" onkeydown="if(event.key==='Enter') execCmd()">
+        <button onclick="execCmd()">RUN</button>
+      </div>
     </div>
   </div>
-
-  <div class="dock">
-    <div class="app" onclick="callBridge('openDialer')"><div class="squircle" style="background:#34c759">TEL</div><span>Phone</span></div>
-    <div class="app" onclick="callBridge('openMessages')"><div class="squircle" style="background:#30d158">SMS</div><span>Messages</span></div>
-    <div class="app" onclick="callBridge('openCamera')"><div class="squircle" style="background:#636366">CAM</div><span>Camera</span></div>
-    <div class="app" onclick="callBridge('openBrowser','https://github.com')"><div class="squircle" style="background:#0a84ff">GIT</div><span>Repo</span></div>
-  </div>
-
 <script>
-  const BRIDGE_BASE = "http://127.0.0.1:8765";
-  const PALETTE = ["#0a84ff","#34c759","#ff9f0a","#ff375f","#bf5af2","#5e5ce6","#64d2ff","#30b0c7"];
-  let allApps = [];
-  let torchOn = false;
-
-  function updateClock() {
-    const now = new Date();
-    document.getElementById("clockText").innerText = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const apiBase = window.location.protocol.startsWith("http") && window.location.port === "8765" ? window.location.origin : "http://127.0.0.1:8765";
+  function setTheme(name) {
+    document.body.className = name === "default" ? "" : "theme-" + name;
+    document.querySelectorAll(".t-btn").forEach(b => b.classList.remove("active"));
+    const el = document.getElementById("btn-" + name);
+    if (el) el.classList.add("active");
+    localStorage.setItem("sagact_theme", name);
   }
-  setInterval(updateClock, 1000);
-  updateClock();
-
-  function callBridge(fn, arg) {
-    if (window.AndroidBridge && typeof window.AndroidBridge[fn] === "function") {
-      return arg !== undefined ? window.AndroidBridge[fn](arg) : window.AndroidBridge[fn]();
-    }
-    return null;
-  }
-
-  function toggleTorch() {
-    torchOn = !torchOn;
-    callBridge("toggleFlashlight", torchOn);
-    document.getElementById("torchBtn").classList.toggle("active", torchOn);
-  }
-
-  function openPanel(p) { callBridge("openSettings", p); }
-  function setVol(v) { callBridge("setVolumePercent", parseInt(v, 10)); }
-
-  function loadHardwareBanner() {
-    const raw = callBridge("getHardwareStatus");
-    if (raw) {
-      const hw = JSON.parse(raw);
-      document.getElementById("hwText").innerText = ${hw.model} • GB Free;
-    }
-  }
-
-  function refreshApps() {
-    const raw = callBridge("getInstalledApps");
-    if (raw) {
-      allApps = JSON.parse(raw).sort((a, b) => a.name.localeCompare(b.name));
-    } else {
-      allApps = [{ name: "Install APK to Load Apps", package: "" }];
-    }
-    renderApps();
-  }
-
-  function renderApps() {
-    const q = document.getElementById("filterInput").value.toLowerCase();
-    const grid = document.getElementById("appGrid");
-    grid.innerHTML = "";
-    allApps.filter(a => a.name.toLowerCase().includes(q)).forEach((app, idx) => {
-      const div = document.createElement("div");
-      div.className = "app";
-      div.onclick = () => { if (app.package) callBridge("launchApp", app.package); };
-      const initials = app.name.substring(0, 2).toUpperCase();
-      const bg = PALETTE[idx % PALETTE.length];
-      div.innerHTML = <div class="squircle" style="background:"></div><span></span>;
-      grid.appendChild(div);
-    });
-  }
-
-  async function checkUbuntuHealth() {
+  setTheme(localStorage.getItem("sagact_theme") || "default");
+  setInterval(() => { document.getElementById("clockTxt").innerText = new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}); }, 1000);
+  function bridge(fn, arg) { if (window.AndroidBridge && window.AndroidBridge[fn]) return arg !== undefined ? window.AndroidBridge[fn](arg) : window.AndroidBridge[fn](); }
+  async function probe() {
     try {
-      const res = await fetch(BRIDGE_BASE + "/health");
-      const data = await res.json();
-      document.getElementById("statusDot").classList.add("online");
-      document.getElementById("statusText").innerText = Ubuntu  ();
+      const r = await fetch(apiBase + "/device-profile");
+      const d = await r.json();
+      document.getElementById("dot").classList.add("online");
+      document.getElementById("bridgeTxt").innerText = "Mesh Online • " + d.device;
     } catch (e) {
-      document.getElementById("statusDot").classList.remove("online");
-      document.getElementById("statusText").innerText = "Bridge Offline • Run adb reverse tcp:8765 tcp:8765";
+      document.getElementById("dot").classList.remove("online");
+      document.getElementById("bridgeTxt").innerText = "GitHub Pages Portal Mode (Run Deploy-SAGA-CT.ps1 locally)";
     }
   }
-
-  async function runUbuntuCmd() {
-    const cmd = document.getElementById("cmdInput").value.trim();
-    const target = document.getElementById("targetSel").value;
-    const out = document.getElementById("termOut");
+  async function execCmd() {
+    const cmd = document.getElementById("cIn").value.trim();
+    const target = document.getElementById("tSel").value;
     if (!cmd) return;
-    out.innerText = $ [] \nExecuting...;
+    document.getElementById("outBox").innerText = "$ [" + target + "] " + cmd + "\nRunning...";
     try {
-      const res = await fetch(BRIDGE_BASE + "/", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ target, cmd })
-      });
-      const data = await res.json();
-      out.innerText = data.output || data.error || JSON.stringify(data);
+      const r = await fetch(apiBase + "/", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({target, cmd}) });
+      const d = await r.json();
+      document.getElementById("outBox").innerText = d.output || JSON.stringify(d);
     } catch (e) {
-      out.innerText = "Offline: Run saga_ubuntu_server.py and adb reverse tcp:8765 tcp:8765";
+      document.getElementById("outBox").innerText = "Local bridge offline on 8765. Start saga_ubuntu_server.py on your host.";
     }
   }
-
-  loadHardwareBanner();
-  async function adaptToDevice() {
-    try {
-      const originBase = window.location.protocol.startsWith("http") ? window.location.origin : BRIDGE_BASE;
-      const res = await fetch(originBase + "/device-profile");
-      const prof = await res.json();
-      document.getElementById("hwText").innerText = `${prof.device} (${prof.client_ip})`;
-      const sel = document.getElementById("targetSel");
-      if (sel && prof.default_target) { sel.value = prof.default_target; }
-      const cmdIn = document.getElementById("cmdInput");
-      if (cmdIn && prof.action_cmd) { cmdIn.value = prof.action_cmd; }
-      document.getElementById("termOut").innerText = `[ADAPTED FOR ${prof.device.toUpperCase()}] Ready: ${prof.action_label}`;
-    } catch (e) {}
-  }
-  adaptToDevice();
-  refreshApps();
-  checkUbuntuHealth();
-  setInterval(checkUbuntuHealth, 5000);
+  probe();
 </script>
 </body>
 </html>
