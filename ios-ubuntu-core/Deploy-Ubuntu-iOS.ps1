@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$IphoneIp = "",
     [int]$Port = 22,
     [string]$User = "root"

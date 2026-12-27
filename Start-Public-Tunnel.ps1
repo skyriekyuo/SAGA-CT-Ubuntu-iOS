@@ -1,4 +1,4 @@
-Write-Host "=== SAGA-CT v34.0 GLOBAL HTTPS TUNNEL (CLOUDFLARED) ===" -ForegroundColor Cyan
+﻿Write-Host "=== SAGA-CT v34.0 GLOBAL HTTPS TUNNEL (CLOUDFLARED) ===" -ForegroundColor Cyan
 $wingetLinks = Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Links"
 if ((Test-Path "$wingetLinks\cloudflared.exe") -and ($env:Path -notlike "*$wingetLinks*")) {
     $env:Path = "$wingetLinks;$env:Path"
