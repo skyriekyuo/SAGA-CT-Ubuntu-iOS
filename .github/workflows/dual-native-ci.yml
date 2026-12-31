@@ -1,0 +1,61 @@
+name: SAGA-CT v21 Dual-Platform Release
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish-releases:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Validate iOS POSIX Shell & Ubuntu Python Orchestrator
+        run: |
+          sh -n ios-ubuntu-core/install_ubuntu_ios.sh
+          python3 -m py_compile saga_ubuntu_server.py
+
+      - name: Build Android APK Release Package
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+          sudo apt-get update -qq && sudo apt-get install -y -qq gradle
+          gradle wrapper --gradle-version 8.5
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk Ubuntu-iOS-Android-v21.apk
+
+      - name: Build checkm8 iOS ARM64 Release Package
+        run: |
+          tar -czf Ubuntu-iOS-checkm8-iPhone-ARM64-v21.tar.gz ios-ubuntu-core saga_ubuntu_server.py README.md
+
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: SAGA-CT-v21-Dual-Release
+          path: |
+            Ubuntu-iOS-Android-v21.apk
+            Ubuntu-iOS-checkm8-iPhone-ARM64-v21.tar.gz
+
+      - name: Publish Separate Platform Assets to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v21.0-${{ github.run_number }}
+          name: SAGA-CT Ubuntu-iOS v21.0 (Build ${{ github.run_number }})
+          body: |
+            ### Dual-Platform Native Releases (Zero Termux)
+            1. **Android (`Ubuntu-iOS-Android-v21.apk`):** Functional `CATEGORY_HOME` iOS launcher with dynamic `PackageManager` app grid, `Camera2` torch, volume/settings controls, and `adb reverse tcp:8765 tcp:8765` Ubuntu Linux bridge.
+            2. **iOS (`Ubuntu-iOS-checkm8-iPhone-ARM64-v21.tar.gz`):** Native OpenSSH + Ubuntu 22.04.5 ARM64 `chroot` suite exclusively for `checkm8` iPhones (**iPhone 5s – iPhone X**, including **iPhone 7 Plus**).
+          files: |
+            Ubuntu-iOS-Android-v21.apk
+            Ubuntu-iOS-checkm8-iPhone-ARM64-v21.tar.gz
